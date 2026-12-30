@@ -3,7 +3,7 @@ import "./globals.css";
 import FeedbackChatMount from "./FeedbackChatMount";
 
 export const metadata: Metadata = {
-  title: "notes",
+  title: "Notes",
   description: "Notes on the phone and the desktop, kept in sync: folders, favorites, search, rich text, works offline",
 };
 

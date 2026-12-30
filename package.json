@@ -1,5 +1,5 @@
 {
-  "name": "tmp-create-notes-1798665201",
+  "name": "notes",
   "version": "0.1.0",
   "private": true,
   "scripts": {
@@ -11,9 +11,18 @@
   "dependencies": {
     "@addnewfeature/feedback-lib-launcher": "file:../../automateLinux/packages/feedback-lib-launcher",
     "@claudecontrol/feedback-lib": "file:../../automateLinux/packages/feedback-lib",
+    "@tailwindcss/postcss": "^4.3.5",
+    "mysql2": "^3.27.0",
     "next": "16.5.3",
+    "prosemirror-commands": "^1.7.3",
+    "prosemirror-history": "^1.5.3",
+    "prosemirror-keymap": "^1.2.3",
+    "prosemirror-model": "^1.26.0",
+    "prosemirror-state": "^1.4.4",
+    "prosemirror-view": "^1.46.0",
     "react": "19.3.1",
-    "react-dom": "19.3.1"
+    "react-dom": "19.3.1",
+    "server-only": "^0.0.1"
   },
   "devDependencies": {
     "@tailwindcss/turbopack": "4.3.3",

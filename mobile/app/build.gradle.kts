@@ -4,6 +4,7 @@ plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.kotlin.serialization)
     id("android-flavors")
 }
 
@@ -19,7 +20,8 @@ val gitShortHash = providers.exec {
 val envFile = rootProject.file(".env")
 val envProps = Properties()
 if (envFile.exists()) envFile.inputStream().use { envProps.load(it) }
-val apiBaseUrl = envProps.getProperty("API_BASE_URL", "http://10.7.0.1:3205/")
+val apiBaseUrl = envProps.getProperty("API_BASE_URL", "http://10.7.0.2:3205/")
+val apiToken = envProps.getProperty("API_TOKEN") ?: error("mobile/.env has no API_TOKEN")
 
 android {
     namespace = "com.automatelinux.notes"
@@ -27,11 +29,12 @@ android {
 
     defaultConfig {
         applicationId = "com.automatelinux.notes"
-        minSdk = 26
+        minSdk = 28
         targetSdk = 35
         versionCode = gitCommitCount
         versionName = "v${gitCommitCount} (${gitShortHash})"
         buildConfigField("String", "API_BASE_URL", "\"$apiBaseUrl\"")
+        buildConfigField("String", "API_TOKEN", "\"$apiToken\"")
     }
 
     buildTypes {
@@ -57,10 +60,9 @@ android {
 }
 
 dependencies {
-    // Shared KMP module (commonMain code shared with iOS)
-    implementation(project(":shared"))
-    implementation(libs.kotlinx.datetime)
-    implementation(libs.multiplatform.settings)
+    implementation(libs.kotlinx.serialization.json)
+    // Sends an edit made offline once there is a network, even with the app closed.
+    implementation(libs.work.runtime)
 
     // Compose BOM
     implementation(platform(libs.compose.bom))

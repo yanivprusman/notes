@@ -22,5 +22,4 @@ dependencyResolutionManagement {
 includeBuild("build-logic")
 
 rootProject.name = "notes"
-include(":shared")
 include(":app")

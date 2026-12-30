@@ -1,7 +1,10 @@
 {
-  "description": "Notes on the phone and the desktop, kept in sync: folders, favorites, search, rich text, works offline",
+  "description": "Notes on the phone and the desktop, kept in sync: folders, favorites, search, rich text, works offline on the phone",
   "icon": "NotebookPen",
   "sharedLibs": [
     "android-feedback-lib"
+  ],
+  "keepRunning": [
+    "dev"
   ]
 }

@@ -14,7 +14,7 @@ if (!fs.existsSync(path.join(workspaceRoot, 'packages/feedback-lib/package.json'
 
 const nextConfig: NextConfig = {
   allowedDevOrigins: process.env.ALLOWED_DEV_ORIGINS?.split(',') ?? [],
-  /* config options here */
+  devIndicators: false, // its badge sits on the folder list
   cacheComponents: true,
   partialPrefetching: true,
   transpilePackages: ['@claudecontrol/feedback-lib', '@addnewfeature/feedback-lib-launcher'],
