@@ -1,0 +1,36 @@
+{
+ "pairs": [
+  {
+   "name": "app",
+   "web": [
+    "app",
+    "lib"
+   ],
+   "phone": [
+    "mobile/app"
+   ]
+  }
+ ],
+ "webOnly": {
+  "access-code": "signing in is a browser's thing; the phone app carries its key",
+  "sign-in": "browser only, as access-code",
+  "sign-in-form": "browser only, as access-code",
+  "dismiss-problem": "the phone says it in a toast that goes away by itself",
+  "image-file": "the browser's hidden file input; the phone opens the system photo picker",
+  "drawer": "on both sides; the phone passes this testTag through PlaceRow/Swatches/Tap, which the check can't read",
+  "move-to-folder": "on both sides; the phone passes this testTag through PlaceRow/Swatches/Tap, which the check can't read",
+  "move-to-none": "on both sides; the phone passes this testTag through PlaceRow/Swatches/Tap, which the check can't read",
+  "note-color-*": "on both sides; the phone passes this testTag through PlaceRow/Swatches/Tap, which the check can't read",
+  "open-*": "on both sides; the phone passes this testTag through PlaceRow/Swatches/Tap, which the check can't read",
+  "open-folder": "on both sides; the phone passes this testTag through PlaceRow/Swatches/Tap, which the check can't read"
+ },
+ "phoneOnly": {
+  "note-body": "on both sides; the website sets it through ProseMirror's attributes"
+ },
+ "baseline": {
+  "app": {
+   "web": [],
+   "phone": []
+  }
+ }
+}

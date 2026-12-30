@@ -213,6 +213,8 @@ export class LineView implements NodeView {
     this.dom.className = "line";
     this.dom.dataset.k = this.node.attrs.k;
     this.dom.dataset.a = this.node.attrs.a;
+    // An empty line between numbered lines does not restart the count.
+    this.dom.toggleAttribute("data-empty", !this.node.content.size);
   }
   update(node: PNode) {
     if (node.type !== this.node.type) return false;

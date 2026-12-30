@@ -272,10 +272,12 @@ class NoteField(context: Context, private val ink: Int, private val dim: Int) : 
         for (from in starts(s)) {
             val to = endOf(s, from) + 1
             val k = kinds[from].orEmpty()
-            n = if (k == "ol") n + 1 else 0
+            // An empty line, or a picture, between numbered lines does not restart the count.
+            if (k == "ol") n++ else if (to - from > 1 && s[from] != '\uFFFC') n = 0
+            val number = if (k == "ol") n else 0
             if (k.isNotEmpty()) {
-                val old = lineSpans[from]?.firstOrNull { it.k == k && it.number == n && s.getSpanEnd(it) == to }
-                keep += old ?: LineSpan(k, n, d, dim).also { s.setSpan(it, from, to, Spannable.SPAN_INCLUSIVE_EXCLUSIVE) }
+                val old = lineSpans[from]?.firstOrNull { it.k == k && it.number == number && s.getSpanEnd(it) == to }
+                keep += old ?: LineSpan(k, number, d, dim).also { s.setSpan(it, from, to, Spannable.SPAN_INCLUSIVE_EXCLUSIVE) }
             }
             aligns[from]?.takeIf { it.isNotEmpty() }?.let { a ->
                 val rtl = TextDirectionHeuristics.FIRSTSTRONG_LTR.isRtl(s, from, to - from)

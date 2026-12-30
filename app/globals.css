@@ -84,7 +84,7 @@
   .line { display: flex; } .line .txt { flex: 1; min-width: 0; min-height: 1.75em; } .line .box { display: none; flex: none; user-select: none; }
   .line[data-a=left] .txt { text-align: left; } .line[data-a=center] .txt { text-align: center; } .line[data-a=right] .txt { text-align: right; }
   .line[data-k=h1] { font-size: 1.6em; font-weight: 700; line-height: 1.45; } .line[data-k=h2] { font-size: 1.32em; font-weight: 700; line-height: 1.5; } .line[data-k=h3] { font-size: 1.1em; font-weight: 700; }
-  .line:not([data-k=ol]) { counter-set: n 0; } .line[data-k=ol] { counter-increment: n; }
+  .line:not([data-k=ol]):not([data-empty]) { counter-set: n 0; } .line[data-k=ol] { counter-increment: n; }
   .line[data-k=ul] .box, .line[data-k=ol] .box { display: block; min-width: 30px; padding-inline-end: 8px; text-align: end; } .line[data-k=ul] .box::before { content: "•"; } .line[data-k=ol] .box::before { content: counter(n) "."; }
   .line[data-k=todo] .box, .line[data-k=done] .box { display: block; cursor: pointer; width: 21px; height: 21px; margin: .22em 0 0; margin-inline-end: 12px; border: 2px solid var(--ink-3); border-radius: 6px; } .line .box:hover { border-color: var(--ink); }
   .line[data-k=done] .box { background: var(--ink-3); position: relative; } .line[data-k=done] .box::after { content: ""; position: absolute; left: 5px; top: 1px; width: 6px; height: 11px; border: solid var(--card); border-width: 0 2.4px 2.4px 0; transform: rotate(42deg); }
