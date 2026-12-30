@@ -403,7 +403,9 @@ class NoteField(context: Context, private val ink: Int, private val dim: Int) : 
         val a = selectionStart
         val b = selectionEnd
         if (a == b) {
-            if (typing == null) { typingAt = a; typingEnd = a }
+            // Counted from here: letters already typed keep the look they were typed with.
+            if (typingAt != a) typing = null
+            typingAt = a; typingEnd = a
             typing = (typing ?: HashMap()).also { it[type] = value }
         } else quietly { mark(text, a, b, type, value) }.also { edited() }
         look()
