@@ -1,6 +1,7 @@
 package com.automatelinux.notes
 
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
@@ -37,5 +38,7 @@ fun AppTheme(content: @Composable () -> Unit) {
         surfaceContainer = if (dark) Color(0xFF2A2A2E) else Color.White, surfaceContainerHigh = if (dark) Color(0xFF2A2A2E) else Color.White,
         surfaceContainerLow = if (dark) Color(0xFF19191B) else t.bg, outline = t.ink3, outlineVariant = t.line,
     )
-    CompositionLocalProvider(LocalTones provides t) { MaterialTheme(colorScheme = scheme, content = content) }
+    CompositionLocalProvider(LocalTones provides t) {
+        MaterialTheme(colorScheme = scheme) { CompositionLocalProvider(LocalContentColor provides t.ink, content = content) }
+    }
 }

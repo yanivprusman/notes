@@ -404,7 +404,7 @@ private fun found(text: String, q: String, hi: Color): AnnotatedString {
 private fun Card(n: Note, view: ViewKind, q: String, on: Boolean, selecting: Boolean, onClick: () -> Unit, onHold: () -> Unit) {
     val t = LocalTones.current
     val page = t.pages[n.color] ?: t.card
-    val body = remember(n, q, t) { found(if (q.isEmpty()) n.doc.take(12).joinToString("\n") { it.preview }.trim() else n.text.trim(), q, t.found) }
+    val body = remember(n, q, t) { found(if (q.isEmpty()) n.doc.take(12).filter { it.t.isNotBlank() }.joinToString("\n") { it.preview } else n.text.trim(), q, t.found) }
     val name = remember(n, q, t) { found(n.name(), q, t.found) }
     val content = TextStyle(textDirection = TextDirection.Content)
     val star: @Composable () -> Unit = { if (n.favorite) Icon(Icons.Filled.Star, "Favorite", Modifier.size(15.dp), Color(0xFFF2A900)) }

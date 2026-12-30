@@ -19,12 +19,15 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.TextFieldValue
@@ -37,9 +40,11 @@ import androidx.compose.ui.unit.sp
 fun Tap(id: String, icon: ImageVector, label: String, enabled: Boolean = true, tint: Color = LocalTones.current.ink, onClick: () -> Unit) =
     IconButton(onClick, Modifier.testTag(id), enabled) { Icon(icon, label, tint = if (enabled) tint else tint.copy(alpha = .35f)) }
 
+/** A menu is a window of its own, so it has to be told again to expose its testTags. */
+@OptIn(ExperimentalComposeUiApi::class)
 @Composable
 fun Popup(open: Boolean, onClose: () -> Unit, content: @Composable ColumnScope.() -> Unit) =
-    DropdownMenu(open, onClose, Modifier.widthIn(min = 200.dp), shape = RoundedCornerShape(24.dp), content = content)
+    DropdownMenu(open, onClose, Modifier.widthIn(min = 200.dp).semantics { testTagsAsResourceId = true }, shape = RoundedCornerShape(24.dp), content = content)
 
 @Composable
 fun Choice(id: String, label: String, icon: ImageVector? = null, on: Boolean = false, onClick: () -> Unit) = DropdownMenuItem(
