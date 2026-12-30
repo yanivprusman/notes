@@ -53,5 +53,8 @@ data class SyncReply(
     val notes: List<Note> = emptyList(), val folders: List<Folder> = emptyList(),
 )
 
+/** A line in a card, with the sign of what it is. */
+val Line.preview: String get() = when (k) { "todo" -> "☐ "; "done" -> "☑ "; "ul" -> "• "; else -> "" } + t
+
 /** Defaults are written out, null included: the server reads every field. */
 val json = Json { encodeDefaults = true; ignoreUnknownKeys = true; explicitNulls = true }

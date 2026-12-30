@@ -10,6 +10,7 @@ import android.graphics.Paint
 import android.graphics.RectF
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.text.Editable
 import android.text.InputType
 import android.text.Layout
@@ -150,6 +151,11 @@ class NoteField(context: Context, private val ink: Int, private val dim: Int) : 
     private var typingEnd = 0
     private var insertedAt = 0
     private var inserted = 0
+    private var settled = 0
+    private var replaced = ""
+    private var replacedAt = -1
+    private var replacedWhen = 0L
+    private var replacedMarks = emptyList<Triple<MarkSpan, Int, Int>>()
     private var past = ArrayDeque<Pair<List<Line>, Int>>()
     private var future = ArrayDeque<Pair<List<Line>, Int>>()
     private var current: List<Line> = listOf(Line(""))
@@ -170,9 +176,25 @@ class NoteField(context: Context, private val ink: Int, private val dim: Int) : 
         imeOptions = EditorInfo.IME_FLAG_NO_EXTRACT_UI or EditorInfo.IME_FLAG_NO_FULLSCREEN
         isVerticalScrollBarEnabled = true
         addTextChangedListener(object : TextWatcher {
-            override fun beforeTextChanged(s: CharSequence, start: Int, count: Int, after: Int) = Unit
+            override fun beforeTextChanged(s: CharSequence, start: Int, count: Int, after: Int) {
+                if (quiet > 0) return
+                // Some keyboards replace in one step, others delete the word and at once type it back.
+                if (count == 0 && start == replacedAt && SystemClock.uptimeMillis() - replacedWhen < 60) return
+                replacedAt = start
+                replacedWhen = SystemClock.uptimeMillis()
+                replaced = s.substring(start, start + count)
+                val spans = text
+                replacedMarks = if (count == 0) emptyList() else spans.getSpans(start, start + count, MarkSpan::class.java).mapNotNull {
+                    val a = maxOf(spans.getSpanStart(it) - start, 0)
+                    val b = minOf(spans.getSpanEnd(it) - start, count)
+                    if (a < b) Triple(it, a, b) else null
+                }
+            }
             override fun onTextChanged(s: CharSequence, start: Int, before: Int, count: Int) { insertedAt = start; inserted = count }
-            override fun afterTextChanged(s: Editable) { if (quiet == 0) quietly { settle(s) }.also { edited() } }
+            override fun afterTextChanged(s: Editable) {
+                if (quiet == 0) quietly { settle(s) }.also { edited() }
+                settled = s.length
+            }
         })
     }
 
@@ -208,6 +230,7 @@ class NoteField(context: Context, private val ink: Int, private val dim: Int) : 
             }
             i++
         }
+        keepMarks(s)
         typing?.let { want ->
             if (inserted > 0 && insertedAt in typingAt..typingEnd) {
                 typingEnd = maxOf(typingEnd, insertedAt + inserted).coerceAtMost(s.length - 1)
@@ -216,6 +239,29 @@ class NoteField(context: Context, private val ink: Int, private val dim: Int) : 
         }
         hang(s, kinds, aligns)
         inserted = 0
+    }
+
+    /**
+     * A keyboard rewrites the whole word on every letter and on autocorrect, which would drop the
+     * formatting inside it. Put it back on the letters that are still there.
+     */
+    private fun keepMarks(s: Editable) {
+        if (inserted == 0) return // deleted; the letters may be about to come back
+        val old = replaced
+        val marks = replacedMarks
+        replaced = ""
+        replacedMarks = emptyList()
+        val to = insertedAt + inserted
+        if (marks.isEmpty() || to > s.length) return
+        val new = s.substring(insertedAt, to)
+        val head = old.commonPrefixWith(new, true).length
+        val tail = old.substring(head).commonSuffixWith(new.substring(head), true).length
+        for (t in marks.map { it.first.type }.toSet()) mark(s, insertedAt, to, t, null)
+        for ((m, a, b) in marks) {
+            val from = if (a <= head) a else if (a >= old.length - tail) a + new.length - old.length else head
+            val end = if (b >= old.length - tail) b + new.length - old.length else if (b <= head) b else new.length - tail
+            if (from < end) s.setSpan(MarkSpan(m.type, m.value), insertedAt + from, insertedAt + end, Spannable.SPAN_EXCLUSIVE_INCLUSIVE)
+        }
     }
 
     private fun hang(s: Editable, kinds: Map<Int, String>, aligns: Map<Int, String>) {
@@ -278,6 +324,7 @@ class NoteField(context: Context, private val ink: Int, private val dim: Int) : 
         }
         hang(s, kinds, aligns)
         setText(s, BufferType.EDITABLE)
+        settled = s.length
         for ((at, src) in pictures) picture(at, src)
         typing = null
         current = read()
@@ -343,6 +390,7 @@ class NoteField(context: Context, private val ink: Int, private val dim: Int) : 
             picture(end + gap.length, src)
             inserted = 0
             settle(text)
+            settled = text.length
             setSelection((end + gap.length + 2).coerceAtMost(text.length - 1))
         }
         edited()
@@ -429,7 +477,7 @@ class NoteField(context: Context, private val ink: Int, private val dim: Int) : 
         reading = on
         val s = text
         if (on) {
-            getSystemService(context, InputMethodManager::class.java).hideSoftInputFromWindow(windowToken, 0)
+            hideKeyboard()
             Linkify.addLinks(s, Linkify.WEB_URLS or Linkify.PHONE_NUMBERS or Linkify.EMAIL_ADDRESSES)
             movementMethod = LinkMovementMethod.getInstance()
         } else {
@@ -443,6 +491,8 @@ class NoteField(context: Context, private val ink: Int, private val dim: Int) : 
     }
     private fun <T> getSystemService(c: Context, k: Class<T>): T = c.getSystemService(k)
 
+    fun hideKeyboard() { getSystemService(context, InputMethodManager::class.java).hideSoftInputFromWindow(windowToken, 0) }
+
     fun type() {
         requestFocus()
         post { getSystemService(context, InputMethodManager::class.java).showSoftInput(this, InputMethodManager.SHOW_IMPLICIT) }
@@ -454,7 +504,8 @@ class NoteField(context: Context, private val ink: Int, private val dim: Int) : 
         if (main == null || quiet > 0) return
         val last = text.length - 1
         if (last >= 0 && (a > last || b > last)) return setSelection(a.coerceAtMost(last), b.coerceAtMost(last))
-        if (typing != null && (a != b || a !in typingAt..typingEnd + maxOf(inserted, 0))) typing = null
+        // The cursor moves before the text watcher hears of a typed letter; only a move without typing ends "bold from here".
+        if (typing != null && text.length == settled && (a != b || a !in typingAt..typingEnd)) typing = null
         look()
     }
 

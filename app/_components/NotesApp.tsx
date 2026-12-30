@@ -19,6 +19,8 @@ function load<T>(key: string, or: T): T {
   return raw ? (JSON.parse(raw) as T) : or;
 }
 
+const SIGNS: Record<string, string> = { todo: "☐ ", done: "☑ ", ul: "• " };
+
 /** The words found, marked, with a little of what comes before them. */
 function Found({ text, q }: { text: string; q: string }) {
   const at = text.toLowerCase().indexOf(q.toLowerCase());
@@ -30,7 +32,7 @@ function Found({ text, q }: { text: string; q: string }) {
 function Card({ n, q, selected, selecting, onOpen, onPick }: {
   n: Note; q: string; selected: boolean; selecting: boolean; onOpen: () => void; onPick: (range: boolean) => void;
 }) {
-  const text = noteText(n);
+  const text = q ? noteText(n) : n.doc.slice(0, 14).map((l) => (SIGNS[l.k ?? ""] ?? "") + l.t).join("\n");
   const pic = n.doc.find((l) => l.k === "img");
   return (
     <article className={`card${selected ? " picked" : ""}`}>

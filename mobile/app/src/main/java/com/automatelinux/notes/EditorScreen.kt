@@ -60,7 +60,7 @@ private val SIZES = listOf("10", "12", "13", "15", "17", "20", "24", "28", "32")
 private fun hex(s: String) = Color(android.graphics.Color.parseColor(s))
 
 @Composable
-fun EditorScreen(note: Note, folder: String?, onMove: (Note) -> Unit, onClose: () -> Unit) {
+fun EditorScreen(note: Note, folder: String?, onMove: (Note) -> Unit, onLeave: () -> Unit) {
     val c = LocalContext.current
     val t = LocalTones.current
     val scope = rememberCoroutineScope()
@@ -77,6 +77,7 @@ fun EditorScreen(note: Note, folder: String?, onMove: (Note) -> Unit, onClose: (
             onEdit = { edits++ }
         }
     }
+    val onClose = { field.hideKeyboard(); onLeave() }
     // What the screen holds when nothing has been typed: what the note is saved against.
     val shown = remember { arrayOf<Any>(note.title, field.read()) }
     val live by rememberUpdatedState(note)

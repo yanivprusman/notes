@@ -147,7 +147,7 @@ fun NotesScreen(shared: Note?, onSharedShown: () -> Unit) {
     val opened = openId?.let { s.notes[it] ?: fresh?.takeIf { f -> f.id == it } }
     if (opened != null) {
         key(opened.id) {
-            EditorScreen(opened, s.folders[opened.folderId]?.name, onMove = { moving = listOf(it) }, onClose = { openId = null; fresh = null })
+            EditorScreen(opened, s.folders[opened.folderId]?.name, onMove = { moving = listOf(it) }, onLeave = { openId = null; fresh = null })
         }
     } else ModalNavigationDrawer(
         drawerState = drawer, gesturesEnabled = !selecting && !searching,
@@ -404,7 +404,7 @@ private fun found(text: String, q: String, hi: Color): AnnotatedString {
 private fun Card(n: Note, view: ViewKind, q: String, on: Boolean, selecting: Boolean, onClick: () -> Unit, onHold: () -> Unit) {
     val t = LocalTones.current
     val page = t.pages[n.color] ?: t.card
-    val body = remember(n, q, t) { found(n.text.trim(), q, t.found) }
+    val body = remember(n, q, t) { found(if (q.isEmpty()) n.doc.take(12).joinToString("\n") { it.preview }.trim() else n.text.trim(), q, t.found) }
     val name = remember(n, q, t) { found(n.name(), q, t.found) }
     val content = TextStyle(textDirection = TextDirection.Content)
     val star: @Composable () -> Unit = { if (n.favorite) Icon(Icons.Filled.Star, "Favorite", Modifier.size(15.dp), Color(0xFFF2A900)) }
@@ -433,7 +433,7 @@ private fun Card(n: Note, view: ViewKind, q: String, on: Boolean, selecting: Boo
                 }) {
                     if (q.isNotEmpty()) Text(body, Modifier.fillMaxWidth(), fontSize = 12.sp, lineHeight = 18.sp, overflow = TextOverflow.Clip, style = content)
                     else n.doc.asSequence().filter { it.k != "img" }.dropWhile { it.t.isBlank() }.take(12).forEach { l ->
-                        Text(l.t.take(240), Modifier.fillMaxWidth(), fontSize = if (small) 9.sp else 12.sp, lineHeight = if (small) 14.sp else 18.5.sp, overflow = TextOverflow.Clip, style = content)
+                        Text(l.preview.take(240), Modifier.fillMaxWidth(), fontSize = if (small) 9.sp else 12.sp, lineHeight = if (small) 14.sp else 18.5.sp, overflow = TextOverflow.Clip, style = content)
                     }
                 }
             }

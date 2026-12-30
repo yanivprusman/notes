@@ -219,6 +219,7 @@ export default function Editor({ start, onClose, onMove, folder }: {
           </Menu>
           <Menu up id="format-style" label="Text format" trigger={<span className="glyph wide">Aa<Icon name="down" size={13} /></span>}
             items={([["h1", "Heading 1"], ["h2", "Heading 2"], ["h3", "Heading 3"], ["", "Body"]] as const).map(([k, l]) => (
+              // eslint-disable-next-line react-hooks/refs -- `run` reads the ref on click, not while rendering
               { id: `style-${k || "body"}`, label: l, on: st?.k === k, run: () => run(setStyle(k)) }))} />
           <Menu up id="format-size" label="Font size" trigger={<span className="glyph wide">{st?.size || 15}<Icon name="down" size={13} /></span>}
             items={SIZES.map((n) => ({ id: `size-${n}`, label: String(n), on: (st?.size || "15") === String(n), run: () => run(setValueMark("z", n === 15 ? null : String(n))) }))} />
