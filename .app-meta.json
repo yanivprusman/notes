@@ -1,0 +1,7 @@
+{
+  "description": "Notes on the phone and the desktop, kept in sync: folders, favorites, search, rich text, works offline",
+  "icon": "NotebookPen",
+  "sharedLibs": [
+    "android-feedback-lib"
+  ]
+}
