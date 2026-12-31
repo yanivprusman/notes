@@ -11,6 +11,9 @@ export const SORTS: [Sort, string][] = [
   ["modified-asc", "Date modified (ascending)"], ["modified-desc", "Date modified (descending)"],
   ["name-asc", "Name (A to Z)"], ["name-desc", "Name (Z to A)"],
 ];
+/** The drawer entry that gathers the notes with this word in their title. */
+export const SUMMARY = "תמצית";
+
 /** Page colours a note can have; the value is a name, so each device draws it for its own theme. */
 export const COLORS = ["", "red", "orange", "yellow", "green", "blue", "purple", "gray"];
 

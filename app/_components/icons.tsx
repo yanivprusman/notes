@@ -13,6 +13,7 @@ const P: Record<string, string> = {
   left: "M4 6h16M4 12h10M4 18h13", center: "M4 6h16M7 12h10M5.500 18h13", right: "M4 6h16M10 12h10M7 18h13",
   image: "M4 5h16v14H4zM4 16l4.500-4.500 4 4 2.500-2.500 5 5M15.500 9v.01", print: "M7 9V4h10v5M7 17H4V9h16v8h-3M7 14h10v6H7z",
   copy: "M8.500 8.500h11v11h-11zM15.500 8.500v-4h-11v11h4", save: "M12 4v11M7.500 10.500L12 15l4.500-4.500M5 19.500h14", restore: "M4 12a8 8 0 1 0 2.500-5.800M4 4v4.500h4.500",
+  filter: "M4 6h16M7 12h10M10 18h4",
   tag: "M4 4h8l8 8-8 8-8-8zM8 8v.01", palette: "M12 4a8 8 0 1 0 0 16c1.500 0 1.800-1 1.300-2-.7-1.500.3-2.500 1.700-2.500h2c2 0 3-1.500 3-3.500 0-4.500-3.500-8-8-8zM8 11v.01M11 7.800v.01M15 8.500v.01",
 };
 export default function Icon({ name, size = 24, fill = false }: { name: string; size?: number; fill?: boolean }) {

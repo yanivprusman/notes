@@ -19,6 +19,9 @@ enum class Sort(val id: String, val label: String) {
     val byCreated get() = this == CreatedAsc || this == CreatedDesc
 }
 
+/** The drawer entry that gathers the notes with this word in their title. */
+const val SUMMARY = "תמצית"
+
 data class Prefs(val view: ViewKind = ViewKind.Large, val sort: Sort = Sort.ModifiedDesc, val group: Boolean = true, val pin: Boolean = false)
 
 private fun cal(t: Long) = Calendar.getInstance().apply { timeInMillis = t }

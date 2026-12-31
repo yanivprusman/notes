@@ -47,11 +47,15 @@ def texts(d):
             paras = spans and rows(d, spans[1], n)
             if paras and (spans[0] or paras[0]):
                 try:
-                    out.append((i, d[i + 4:p].decode("utf-16-le"), spans[0], paras[0]))
+                    t = d[i + 4:p].decode("utf-16-le")
+                except UnicodeDecodeError:
+                    t = "\0"
+                # For some lengths the header just before a text also reads as a text that ends where the
+                # real one does. A note never holds a zero character; that header always does.
+                if "\0" not in t:
+                    out.append((i, t, spans[0], paras[0]))
                     i = paras[1]
                     continue
-                except UnicodeDecodeError:
-                    pass
         i += 1
     return out
 

@@ -88,7 +88,7 @@ fun shareText(c: Context, notes: List<Note>) {
     c.startActivity(Intent.createChooser(send, null))
 }
 
-private val PLACES = mapOf("all" to "All notes", "fav" to "Favorites", "trash" to "Trash", "none" to "Uncategorized")
+private val PLACES = mapOf("all" to "All notes", "fav" to "Favorites", "summary" to SUMMARY, "trash" to "Trash", "none" to "Uncategorized")
 
 @Composable
 fun NotesScreen(shared: Note?, onSharedShown: () -> Unit) {
@@ -117,7 +117,7 @@ fun NotesScreen(shared: Note?, onSharedShown: () -> Unit) {
     val counts = remember(s.notes, s.folders) {
         HashMap<String, Int>().apply {
             for (n in s.notes.values) if (!n.purged) {
-                val keys = if (n.deletedAt != null) listOf("trash") else listOfNotNull("all", "fav".takeIf { n.favorite }, n.folderId?.takeIf { it in s.folders } ?: "none")
+                val keys = if (n.deletedAt != null) listOf("trash") else listOfNotNull("all", "fav".takeIf { n.favorite }, "summary".takeIf { SUMMARY in n.title }, n.folderId?.takeIf { it in s.folders } ?: "none")
                 keys.forEach { merge(it, 1, Int::plus) }
             }
         }
@@ -132,6 +132,7 @@ fun NotesScreen(shared: Note?, onSharedShown: () -> Unit) {
                     searching && words.isNotEmpty() -> n.name().contains(words, true) || n.text.contains(words, true) || n.tags.any { "#$it".contains(words, true) }
                     place == "all" || place == "trash" -> true
                     place == "fav" -> n.favorite
+                    place == "summary" -> SUMMARY in n.title
                     place == "none" -> n.folderId == null || n.folderId !in s.folders
                     else -> n.folderId == place
                 }
@@ -268,7 +269,7 @@ private fun Collapsing(title: String, sub: String, place: String, onMenu: () -> 
         }
         Row(Modifier.fillMaxWidth().height(60.dp).padding(horizontal = 10.dp), verticalAlignment = Alignment.CenterVertically) {
             Tap("drawer", Icons.Filled.Menu, "Folders", onClick = onMenu)
-            Text(title, Modifier.weight(1f).padding(start = 6.dp).alpha((1 - shown * 2.5f).coerceIn(0f, 1f)), fontSize = 20.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(title, Modifier.weight(1f).padding(start = 6.dp).alpha((1 - shown * 2.5f).coerceIn(0f, 1f)), fontSize = 20.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Left, maxLines = 1, overflow = TextOverflow.Ellipsis)
             actions()
         }
         content()
@@ -281,7 +282,7 @@ private fun PlaceRow(id: String, icon: ImageVector, label: String, count: Int?, 
     Row(Modifier.fillMaxWidth().testTag(id).clip(RoundedCornerShape(14.dp)).background(if (on) LocalTones.current.line else Color.Transparent)
         .combinedClickable(onLongClick = onHold, onClick = onClick).heightIn(min = 48.dp).padding(start = if (indent) 40.dp else 14.dp, end = 14.dp), verticalAlignment = Alignment.CenterVertically) {
         Icon(icon, null, Modifier.size(23.dp), LocalTones.current.ink)
-        Text(label, Modifier.weight(1f).padding(horizontal = 16.dp, vertical = 8.dp), fontSize = 16.sp, fontWeight = if (on) FontWeight.Bold else FontWeight.Normal)
+        Text(label, Modifier.weight(1f).padding(horizontal = 16.dp, vertical = 8.dp), fontSize = 16.sp, fontWeight = if (on) FontWeight.Bold else FontWeight.Normal, textAlign = TextAlign.Left)
         if (count != null && count > 0) Text("$count", fontSize = 14.sp, color = LocalTones.current.ink3)
     }
 }
@@ -292,6 +293,7 @@ private fun Drawer(place: String, counts: Map<String, Int>, folders: List<Folder
         Column(Modifier.fillMaxHeight().verticalScroll(rememberScrollState()).padding(14.dp, 40.dp, 14.dp, 14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             PlaceRow("open-all", Icons.Outlined.Book, "All notes", counts["all"], place == "all") { onGo("all") }
             PlaceRow("open-fav", Icons.Outlined.StarBorder, "Favorites", counts["fav"], place == "fav") { onGo("fav") }
+            PlaceRow("open-summary", Icons.Outlined.FilterList, SUMMARY, counts["summary"], place == "summary") { onGo("summary") }
             PlaceRow("open-trash", Icons.Outlined.Delete, "Trash", counts["trash"], place == "trash") { onGo("trash") }
             HorizontalDivider(Modifier.padding(8.dp))
             PlaceRow("open-none", Icons.Outlined.Folder, "Uncategorized", counts["none"], place == "none") { onGo("none") }

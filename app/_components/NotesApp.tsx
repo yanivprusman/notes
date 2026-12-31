@@ -2,12 +2,12 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Folder, Note } from "@/lib/model";
 import { isBlank, newNote, noteText, putFolder, putNotes, start, useNotes } from "@/lib/store";
-import { arrange, DEFAULT_PREFS, SORTS, stamp, titleOf, VIEWS, type Prefs } from "@/lib/view";
+import { arrange, DEFAULT_PREFS, SORTS, SUMMARY, stamp, titleOf, VIEWS, type Prefs } from "@/lib/view";
 import Editor from "./Editor";
 import Icon from "./icons";
 import { Ask, Dialog, IconButton, Menu } from "./ui";
 
-/** all · fav · trash · none (no folder) · or a folder id */
+/** all · fav · summary (תמצית in the title) · trash · none (no folder) · or a folder id */
 type Place = string;
 const PREFS = "notes.prefs.v1";
 const RECENT = "notes.recent.v1";
@@ -86,12 +86,13 @@ export default function NotesApp() {
 
   const all = useMemo(() => [...notes.values()], [notes]);
   const count = useMemo(() => {
-    const c: Record<string, number> = { all: 0, fav: 0, trash: 0, none: 0 };
+    const c: Record<string, number> = { all: 0, fav: 0, summary: 0, trash: 0, none: 0 };
     for (const n of all) {
       if (n.purged) continue;
       if (n.deletedAt) { c.trash++; continue; }
       c.all++;
       if (n.favorite) c.fav++;
+      if (n.title.includes(SUMMARY)) c.summary++;
       const f = n.folderId && folders.has(n.folderId) ? n.folderId : "none";
       c[f] = (c[f] ?? 0) + 1;
     }
@@ -106,6 +107,7 @@ export default function NotesApp() {
       if (searching && low) return [titleOf(n), noteText(n), ...n.tags.map((t) => `#${t}`)].some((t) => t.toLowerCase().includes(low));
       if (place === "all" || place === "trash") return true;
       if (place === "fav") return n.favorite;
+      if (place === "summary") return n.title.includes(SUMMARY);
       if (place === "none") return !n.folderId || !folders.has(n.folderId);
       return n.folderId === place;
     }), prefs);
@@ -170,12 +172,12 @@ export default function NotesApp() {
   });
 
   const live = [...folders.values()].filter((f) => !f.deleted).sort((a, b) => a.name.localeCompare(b.name));
-  const names: Record<string, string> = { all: "All notes", fav: "Favorites", trash: "Trash", none: "Uncategorized" };
+  const names: Record<string, string> = { all: "All notes", fav: "Favorites", summary: SUMMARY, trash: "Trash", none: "Uncategorized" };
   const heading = names[place] ?? folders.get(place)?.name ?? "All notes";
   const row = (id: Place, icon: string, label: string, sub = false) => (
     <button key={id} type="button" data-id={sub ? "open-folder" : `open-${id}`} className={`place${sub ? " sub" : ""}`} aria-current={place === id && !searching}
       {...(place === id ? { "data-active-tab": label } : {})} onClick={() => go(id)}>
-      <Icon name={icon} size={21} /><span dir="auto">{label}</span><small>{count[id] || ""}</small>
+      <Icon name={icon} size={21} /><span><bdi>{label}</bdi></span><small>{count[id] || ""}</small>
     </button>);
 
   // How many of each group fit under the current limit.
@@ -189,7 +191,7 @@ export default function NotesApp() {
     <div className="app">
       <nav className="side" data-id="drawer">
         <button type="button" data-id="create-note" className="create" onClick={create} title="New note (Alt+N)"><Icon name="plus" size={20} />New note</button>
-        {row("all", "notes", "All notes")}{row("fav", "star", "Favorites")}{row("trash", "trash", "Trash")}
+        {row("all", "notes", "All notes")}{row("fav", "star", "Favorites")}{row("summary", "filter", SUMMARY)}{row("trash", "trash", "Trash")}
         <hr />
         {row("none", "folder", "Uncategorized")}
         {live.map((f) => (
@@ -229,7 +231,7 @@ export default function NotesApp() {
             </>
           ) : (
             <>
-              <h1 dir="auto">{heading}<small>{ready ? `${total} ${total === 1 ? "note" : "notes"}` : "Loading…"}</small></h1>
+              <h1><bdi>{heading}</bdi><small>{ready ? `${total} ${total === 1 ? "note" : "notes"}` : "Loading…"}</small></h1>
               <IconButton id="search" icon="search" label="Search (Ctrl+F)" onClick={() => setSearching(true)} />
               <Menu id="list-more" label="More options" trigger={<Icon name="more" />} items={[
                 { id: "select-notes", label: "Select", run: () => setSelecting(true) },
