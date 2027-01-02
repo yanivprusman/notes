@@ -84,8 +84,8 @@ class LineSpan(val k: String, val number: Int, private val d: Float, private val
     override fun drawLeadingMargin(c: Canvas, p: Paint, x: Int, dir: Int, top: Int, baseline: Int, bottom: Int, text: CharSequence, start: Int, end: Int, first: Boolean, layout: Layout) {
         if (!first || !list) return
         val pen = Paint(p).apply { isAntiAlias = true; isStrikeThruText = false; isUnderlineText = false }
-        if (k == "ol" || k == "ul") {
-            val label = if (k == "ul") "•" else if (dir > 0) "$number." else ".$number"
+        if (k == "ol" || k == "ul" || k == "buy") {
+            val label = if (k == "buy") "🛒" else if (k == "ul") "•" else if (dir > 0) "$number." else ".$number"
             val w = pen.measureText(label)
             c.drawText(label, if (dir > 0) x + 26 * d - w else x - 26 * d, baseline.toFloat(), pen)
             return
@@ -107,7 +107,7 @@ class LineSpan(val k: String, val number: Int, private val d: Float, private val
                 box.left + 8 * d, middle + 3.8f * d, box.left + 14.5f * d, middle - 4 * d), pen)
         }
     }
-    companion object { val LISTS = setOf("todo", "done", "ul", "ol") }
+    companion object { val LISTS = setOf("todo", "done", "buy", "ul", "ol") }
 }
 
 class AlignSpan(val a: String, private val how: Layout.Alignment) : AlignmentSpan { override fun getAlignment() = how }
@@ -464,6 +464,17 @@ class NoteField(context: Context, private val ink: Int, private val dim: Int) : 
             onEdit()
         }
         look()
+    }
+    /** A change made outside the text, by the packing list: one step back of its own. */
+    fun rewrite(change: (List<Line>) -> List<Line>) {
+        val doc = change(current)
+        if (doc == current) return
+        past.addLast(current to selectionStart)
+        if (past.size > 100) past.removeFirst()
+        future.clear()
+        load(doc, selectionStart)
+        lastEdit = 0
+        onEdit()
     }
     fun undo() = step(past, future)
     fun redo() = step(future, past)

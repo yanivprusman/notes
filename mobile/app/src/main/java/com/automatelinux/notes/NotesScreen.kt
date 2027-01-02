@@ -88,7 +88,7 @@ fun shareText(c: Context, notes: List<Note>) {
     c.startActivity(Intent.createChooser(send, null))
 }
 
-private val PLACES = mapOf("all" to "All notes", "fav" to "Favorites", "summary" to SUMMARY, "trash" to "Trash", "none" to "Uncategorized")
+private val PLACES = mapOf("all" to "All notes", "fav" to "Favorites", "packing" to "Packing lists", "summary" to SUMMARY, "trash" to "Trash", "none" to "Uncategorized")
 
 @Composable
 fun NotesScreen(shared: Note?, onSharedShown: () -> Unit) {
@@ -117,7 +117,7 @@ fun NotesScreen(shared: Note?, onSharedShown: () -> Unit) {
     val counts = remember(s.notes, s.folders) {
         HashMap<String, Int>().apply {
             for (n in s.notes.values) if (!n.purged) {
-                val keys = if (n.deletedAt != null) listOf("trash") else listOfNotNull("all", "fav".takeIf { n.favorite }, "summary".takeIf { SUMMARY in n.title }, n.folderId?.takeIf { it in s.folders } ?: "none")
+                val keys = if (n.deletedAt != null) listOf("trash") else listOfNotNull("all", "fav".takeIf { n.favorite }, "packing".takeIf { n.pack }, "summary".takeIf { SUMMARY in n.title }, n.folderId?.takeIf { it in s.folders } ?: "none")
                 keys.forEach { merge(it, 1, Int::plus) }
             }
         }
@@ -132,6 +132,7 @@ fun NotesScreen(shared: Note?, onSharedShown: () -> Unit) {
                     searching && words.isNotEmpty() -> n.name().contains(words, true) || n.text.contains(words, true) || n.tags.any { "#$it".contains(words, true) }
                     place == "all" || place == "trash" -> true
                     place == "fav" -> n.favorite
+                    place == "packing" -> n.pack
                     place == "summary" -> SUMMARY in n.title
                     place == "none" -> n.folderId == null || n.folderId !in s.folders
                     else -> n.folderId == place
@@ -197,7 +198,7 @@ fun NotesScreen(shared: Note?, onSharedShown: () -> Unit) {
                 onDelete = { apply { it.copy(deletedAt = System.currentTimeMillis()) } }, onRestore = { apply { it.copy(deletedAt = null) } }, onPurge = { purging = chosen() })
             else if (!searching && place != "trash") Box(
                 Modifier.align(Alignment.BottomEnd).navigationBarsPadding().padding(28.dp).testTag("create-note").shadow(8.dp, CircleShape).size(58.dp)
-                    .clip(CircleShape).background(LocalTones.current.pages.getValue("")).clickable { Note(folderId = place.takeIf { it in s.folders }).let { fresh = it; openId = it.id } },
+                    .clip(CircleShape).background(LocalTones.current.pages.getValue("")).clickable { Note(folderId = place.takeIf { it in s.folders }, pack = place == "packing").let { fresh = it; openId = it.id } },
                 Alignment.Center,
             ) { Icon(Icons.Outlined.EditNote, "Create note", Modifier.size(32.dp), LocalTones.current.accent) }
         }
@@ -293,6 +294,7 @@ private fun Drawer(place: String, counts: Map<String, Int>, folders: List<Folder
         Column(Modifier.fillMaxHeight().verticalScroll(rememberScrollState()).padding(14.dp, 40.dp, 14.dp, 14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             PlaceRow("open-all", Icons.Outlined.Book, "All notes", counts["all"], place == "all") { onGo("all") }
             PlaceRow("open-fav", Icons.Outlined.StarBorder, "Favorites", counts["fav"], place == "fav") { onGo("fav") }
+            PlaceRow("open-packing", Icons.Outlined.Luggage, "Packing lists", counts["packing"], place == "packing") { onGo("packing") }
             PlaceRow("open-summary", Icons.Outlined.FilterList, SUMMARY, counts["summary"], place == "summary") { onGo("summary") }
             PlaceRow("open-trash", Icons.Outlined.Delete, "Trash", counts["trash"], place == "trash") { onGo("trash") }
             HorizontalDivider(Modifier.padding(8.dp))

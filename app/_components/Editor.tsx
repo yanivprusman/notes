@@ -1,12 +1,13 @@
 "use client";
 import { EditorView } from "prosemirror-view";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { active, fromPM, LineView, makeState, pasteText, redo, schema, setLine, setStyle, setValueMark, TextSelection, toggle, toPM, undo } from "@/lib/editor";
+import { active, closeHistory, fromPM, LineView, makeState, pasteText, redo, schema, setLine, setStyle, setValueMark, TextSelection, toggle, toPM, undo } from "@/lib/editor";
 import type { Folder, Note } from "@/lib/model";
 import { isBlank, noteText, putNotes, useNotes } from "@/lib/store";
 import { COLORS, titleOf } from "@/lib/view";
 import type { Command, EditorState } from "prosemirror-state";
 import Icon from "./icons";
+import Packing from "./Packing";
 import { Ask, IconButton, Menu, type Item } from "./ui";
 
 const INKS = ["#252525", "#e53935", "#f57c00", "#f9a825", "#2e7d32", "#1565c0", "#6a1b9a", "#8d6e63"];
@@ -138,7 +139,20 @@ export default function Editor({ start, onClose, onMove, folder }: {
 
   const run = useCallback((c: Command) => { const v = view.current; if (v) { c(v.state, v.dispatch); v.focus(); } }, []);
   const patch = (p: Partial<Note>) => { save(); const n = { ...liveRef.current, ...p }; liveRef.current = n; putNotes([n]); };
-  const close = () => { save(); onClose(); };
+  const close = () => {
+    save();
+    // A packing list opened and left empty is not worth keeping.
+    if (liveRef.current.pack && notes.has(start.id) && isBlank(liveRef.current)) patch({ purged: true });
+    onClose();
+  };
+  /** The packing list edits the same document the text editor holds. */
+  const change = (f: (d: Note["doc"]) => Note["doc"]) => {
+    const v = view.current!;
+    const doc = toPM(f(fromPM(v.state.doc)));
+    v.dispatch(closeHistory(v.state.tr).replaceWith(0, v.state.doc.content.size, doc.content));
+    save();
+  };
+  const stepBack = () => { const v = view.current!; undo(v.state, v.dispatch); save(); };
   const st = pm && active(pm);
   const setRead = (r: boolean) => { readingRef.current = r; setReading(r); view.current?.setProps({}); };
 
@@ -158,6 +172,7 @@ export default function Editor({ start, onClose, onMove, folder }: {
     onClose();
   };
   const trashed = !!live.deletedAt;
+  const packing = live.pack && !trashed;
   const more: Item[] = [
     { id: "add-tag", label: "Add tags", icon: "tag", run: () => setAsk(true) },
     { id: "move-note", label: "Move", icon: "move", run: () => { save(); onMove(liveRef.current); } },
@@ -184,8 +199,9 @@ export default function Editor({ start, onClose, onMove, folder }: {
           </>
         ) : (
           <>
-            <IconButton id="reading-mode" icon="read" label="Reading mode" on={reading} onClick={() => setRead(!reading)} />
-            <IconButton id="insert-image" icon="image" label="Insert image" disabled={reading} onClick={() => picker.current?.click()} />
+            <IconButton id="packing-list" icon="bag" label={packing ? "Show as text" : "Packing list"} on={packing} onClick={() => patch({ pack: !packing })} />
+            {!packing && <IconButton id="reading-mode" icon="read" label="Reading mode" on={reading} onClick={() => setRead(!reading)} />}
+            {!packing && <IconButton id="insert-image" icon="image" label="Insert image" disabled={reading} onClick={() => picker.current?.click()} />}
             <IconButton id="favorite-note" icon="star" label="Favorite" on={live.favorite} fill={live.favorite} onClick={() => patch({ favorite: !live.favorite })} />
             <Menu id="note-color" label="Background color" trigger={<Icon name="palette" />}>
               {(shut) => <div className="swatches">{COLORS.map((c) => (
@@ -199,7 +215,8 @@ export default function Editor({ start, onClose, onMove, folder }: {
           onChange={(e) => { void addImages([...(e.target.files ?? [])]); e.target.value = ""; }} />
       </header>
       {problem && <p className="problem" role="alert">{problem}<button type="button" data-id="dismiss-problem" className="tbtn" onClick={() => setProblem("")}>OK</button></p>}
-      <div className="paper" onMouseDown={(e) => { if (e.target === e.currentTarget && !reading) { e.preventDefault(); view.current?.focus(); } }}>
+      {packing && <Packing note={live} notes={notes} change={change} undo={stepBack} />}
+      <div className="paper" hidden={packing} onMouseDown={(e) => { if (e.target === e.currentTarget && !reading) { e.preventDefault(); view.current?.focus(); } }}>
         {(live.tags.length > 0 || folder) && (
           <div className="tags">
             {folder && <span className="chip plain"><Icon name="folder" size={15} />{folder.name}</span>}
@@ -208,7 +225,7 @@ export default function Editor({ start, onClose, onMove, folder }: {
           </div>)}
         <div ref={host} className="body" />
       </div>
-      {!reading && (
+      {!reading && !packing && (
         <footer className="tools" data-id="format-bar">
           <IconButton id="format-checklist" icon="todo" label="Checklist" on={st?.k === "todo" || st?.k === "done"} onClick={() => run(setLine("k", "todo"))} />
           <Menu up id="format-color" label="Font color" trigger={<b className="glyph under">T</b>}>

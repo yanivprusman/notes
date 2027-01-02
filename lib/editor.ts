@@ -1,5 +1,5 @@
 import { baseKeymap, splitBlock, toggleMark } from "prosemirror-commands";
-import { history, redo, undo } from "prosemirror-history";
+import { closeHistory, history, redo, undo } from "prosemirror-history";
 import { keymap } from "prosemirror-keymap";
 import { Fragment, Schema, Slice, type Mark as PMark, type Node as PNode } from "prosemirror-model";
 import { EditorState, Plugin, TextSelection, type Command } from "prosemirror-state";
@@ -85,7 +85,7 @@ export function fromPM(doc: PNode): Doc {
   return out;
 }
 
-const LISTS = ["todo", "done", "ul", "ol"];
+const LISTS = ["todo", "done", "buy", "ul", "ol"];
 
 const enter: Command = (state, dispatch) => {
   const { $from } = state.selection;
@@ -226,4 +226,4 @@ export class LineView implements NodeView {
     return m.type !== "selection" && !this.contentDOM.contains(m.target);
   }
 }
-export { redo, undo, TextSelection };
+export { closeHistory, redo, undo, TextSelection };

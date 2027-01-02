@@ -89,14 +89,20 @@ fun EditorScreen(note: Note, folder: String?, onMove: (Note) -> Unit, onLeave: (
         val base = Store.state.value.notes[live.id] ?: live
         val next = change(if (typed) base.copy(title = title, doc = doc, modifiedAt = System.currentTimeMillis()) else base)
         shown[0] = title; shown[1] = doc
-        if (next != base && !(next.blank && next.id !in Store.state.value.notes)) Store.put(next)
+        if (next != base && !(next.blank && !next.pack && next.id !in Store.state.value.notes)) Store.put(next)
         return next
     }
-    val close = { save(); onClose() }
+    val close = {
+        val n = save()
+        // A packing list opened and left empty is not worth keeping.
+        if (n.blank && n.pack && n.id in Store.state.value.notes) save { it.copy(purged = true) }
+        onClose()
+    }
+    val packing = note.pack && note.deletedAt == null
     BackHandler(onBack = close)
     LaunchedEffect(edits, title) { delay(500); save() }
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { save() }
-    LaunchedEffect(Unit) { if (reading) field.setReading(true) else if (note.blank) field.type() }
+    LaunchedEffect(Unit) { if (reading) field.setReading(true) else if (note.blank && !note.pack) field.type() }
 
     // The desktop changed this note: show it, unless something typed here is still unsaved.
     LaunchedEffect(note.title, note.doc) {
@@ -131,8 +137,9 @@ fun EditorScreen(note: Note, folder: String?, onMove: (Note) -> Unit, onLeave: (
                 Tap("restore-note", Icons.Outlined.Restore, "Restore") { save { it.copy(deletedAt = null) }; onClose() }
                 Tap("purge-note", Icons.Outlined.Delete, "Delete permanently") { save { it.copy(purged = true) }; onClose() }
             } else {
-                Tap("reading-mode", Icons.AutoMirrored.Outlined.MenuBook, "Reading mode", tint = if (reading) t.link else t.ink) { reading = !reading; field.setReading(reading) }
-                Tap("insert-image", Icons.Outlined.Image, "Insert image", !reading) { pictures.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
+                Tap("packing-list", if (packing) Icons.Filled.Luggage else Icons.Outlined.Luggage, if (packing) "Show as text" else "Packing list", tint = if (packing) t.link else t.ink) { field.hideKeyboard(); save { it.copy(pack = !packing) } }
+                if (!packing) Tap("reading-mode", Icons.AutoMirrored.Outlined.MenuBook, "Reading mode", tint = if (reading) t.link else t.ink) { reading = !reading; field.setReading(reading) }
+                if (!packing) Tap("insert-image", Icons.Outlined.Image, "Insert image", !reading) { pictures.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
                 Box {
                     Tap("note-more", Icons.Filled.MoreVert, "More options") { more = true }
                     Popup(more, { more = false }) {
@@ -163,8 +170,11 @@ fun EditorScreen(note: Note, folder: String?, onMove: (Note) -> Unit, onLeave: (
                 }
             }
         }
-        AndroidView({ field.apply { val p = (24 * resources.displayMetrics.density).toInt(); setPadding(p, p * 2 / 3, p, p * 3) } }, Modifier.weight(1f).fillMaxWidth().testTag("note-body"))
-        if (!reading) {
+        if (packing) PackingList(note, { field.rewrite(it); save() }, { field.undo(); save() })
+        else AndroidView({ field.apply {
+            (parent as? android.view.ViewGroup)?.removeView(this) // back from the packing list
+            val p = (24 * resources.displayMetrics.density).toInt(); setPadding(p, p * 2 / 3, p, p * 3) } }, Modifier.weight(1f).fillMaxWidth().testTag("note-body"))
+        if (!reading && !packing) {
             HorizontalDivider(color = t.line)
             Toolbar(field, look)
         }

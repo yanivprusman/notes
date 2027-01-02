@@ -22,7 +22,11 @@
   "move-to-none": "on both sides; the phone passes this testTag through PlaceRow/Swatches/Tap, which the check can't read",
   "note-color-*": "on both sides; the phone passes this testTag through PlaceRow/Swatches/Tap, which the check can't read",
   "open-*": "on both sides; the phone passes this testTag through PlaceRow/Swatches/Tap, which the check can't read",
-  "open-folder": "on both sides; the phone passes this testTag through PlaceRow/Swatches/Tap, which the check can't read"
+  "open-folder": "on both sides; the phone passes this testTag through PlaceRow/Swatches/Tap, which the check can't read",
+  "pack-add": "on both sides; the phone passes this testTag through Tap/chip, which the check can't read",
+  "pack-filter-*": "on both sides; the phone passes this testTag through Tap/chip, which the check can't read",
+  "pack-filter-job": "on both sides; the phone passes this testTag through Tap/chip, which the check can't read",
+  "pack-job-add": "on both sides; the phone passes this testTag through Tap/chip, which the check can't read"
  },
  "phoneOnly": {
   "note-body": "on both sides; the website sets it through ProseMirror's attributes"

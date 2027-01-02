@@ -152,6 +152,6 @@ export async function start() {
 
 export function newNote(folderId: string | null): Note {
   const now = Date.now();
-  return { id: crypto.randomUUID(), rev: 0, title: "", doc: [{ t: "" }], folderId, favorite: false, color: "", tags: [], createdAt: now, modifiedAt: now, deletedAt: null, purged: false };
+  return { id: crypto.randomUUID(), rev: 0, title: "", doc: [{ t: "" }], folderId, favorite: false, color: "", tags: [], createdAt: now, modifiedAt: now, deletedAt: null, purged: false, pack: false };
 }
 export const isBlank = (n: Note) => !n.title.trim() && n.doc.every((l) => !l.t.trim() && l.k !== "img");

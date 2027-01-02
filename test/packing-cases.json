@@ -1,0 +1,40 @@
+{
+ "lists": [
+  {"name": "plain lines, a star and an empty line", "doc": [{"t": "פטישון"}, {"t": ""}, {"t": "*בורג קודח 6"}, {"t": "מברגה", "k": "done"}, {"t": "*"}],
+   "sections": [["", ["פטישון", "pack", false, ""], ["בורג קודח 6", "pack", true, ""], ["מברגה", "in", false, ""]]],
+   "tally": {"total": 3, "pack": 2, "in": 1, "buy": 0, "star": 1}},
+  {"name": "several jobs: a thing at two of them counts once", "doc": [{"t": "הרצליה:"}, {"t": "מברגה"}, {"t": "מטען"}, {"t": "מדרשה", "k": "h2"}, {"t": "מברגה "}, {"t": "לכה", "k": "buy"}],
+   "sections": [["הרצליה", ["מברגה", "pack", false, "מדרשה"], ["מטען", "pack", false, ""]], ["מדרשה", ["מברגה", "pack", false, "הרצליה"], ["לכה", "buy", false, ""]]],
+   "tally": {"total": 3, "pack": 2, "in": 0, "buy": 1, "star": 0}},
+  {"name": "under לקנות a line is to buy until it is bought", "doc": [{"t": "מטר"}, {"t": "לקנות:"}, {"t": "כבל"}, {"t": "בולטים", "k": "todo"}, {"t": "להמשך:"}, {"t": "סולם"}],
+   "sections": [["", ["מטר", "pack", false, ""]], ["לקנות", ["כבל", "buy", false, ""], ["בולטים", "pack", false, ""]], ["להמשך", ["סולם", "pack", false, ""]]],
+   "tally": {"total": 4, "pack": 3, "in": 0, "buy": 1, "star": 0}},
+  {"name": "pictures are not things; an empty note has none", "doc": [{"t": "", "k": "img", "src": "x"}, {"t": " "}],
+   "sections": [], "tally": {"total": 0, "pack": 0, "in": 0, "buy": 0, "star": 0}}
+ ],
+ "edits": [
+  {"name": "packing it at one job packs it at the other", "do": "put", "args": [1, "in"], "doc": [{"t": "א:"}, {"t": "מברגה"}, {"t": "ב:"}, {"t": "*מברגה", "k": "ul"}], "gives": [{"t": "א:"}, {"t": "מברגה", "k": "done"}, {"t": "ב:"}, {"t": "*מברגה", "k": "done"}]},
+  {"name": "going home leaves what was never bought", "do": "unpackAll", "args": [], "doc": [{"t": "a", "k": "done"}, {"t": "b", "k": "buy"}, {"t": "c"}], "gives": [{"t": "a", "k": "todo"}, {"t": "b", "k": "buy"}, {"t": "c"}]},
+  {"name": "a star moves the bold with its letters", "do": "setStar", "args": [0, true], "doc": [{"t": "abc", "m": [[1, 3, "b"]]}], "gives": [{"t": "*abc", "m": [[2, 4, "b"]]}]},
+  {"name": "taking the star off", "do": "setStar", "args": [0, false], "doc": [{"t": "*!abc", "m": [[0, 3, "b"]]}], "gives": [{"t": "!abc", "m": [[0, 2, "b"]]}]},
+  {"name": "renaming keeps the star", "do": "rename", "args": [0, "ביט 8"], "doc": [{"t": "*ביט 6", "k": "done", "m": [[0, 2, "b"]]}], "gives": [{"t": "*ביט 8", "k": "done"}]},
+  {"name": "removing the last thing leaves an empty note", "do": "remove", "args": [0], "doc": [{"t": "a"}], "gives": [{"t": ""}]},
+  {"name": "adding to a job goes before the next one", "do": "add", "args": [0, "c"], "doc": [{"t": "א:"}, {"t": "a"}, {"t": ""}, {"t": "ב:"}], "gives": [{"t": "א:"}, {"t": "a"}, {"t": "c"}, {"t": ""}, {"t": "ב:"}]},
+  {"name": "adding to an empty note", "do": "add", "args": [-1, "c"], "doc": [{"t": ""}], "gives": [{"t": "c"}]},
+  {"name": "a new job", "do": "addJob", "args": ["חיפה: "], "doc": [{"t": "a"}], "gives": [{"t": "a"}, {"t": "חיפה:", "k": "h3"}]}
+ ],
+ "same": [["2 סוללות", "סוללה"], ["חבל", "*חבלים"], ["עוגן", "עוגנים"], ["Drill.", "drill"]],
+ "different": [["מקדח 10", "מקדח 12"], ["פטיש", "פטישון"]],
+ "usual": {
+  "notes": [
+   {"daysAgo": 0, "things": ["פטישון", "מברגה", "חבל עבודה"]},
+   {"daysAgo": 10, "things": ["פטישון", "מברגה", "2 סוללות", "מטען", "סולם"]},
+   {"daysAgo": 40, "things": ["פטישון", "מברגה", "סוללה", "חבל", "סולם"]},
+   {"daysAgo": 400, "things": ["פטישון", "מברגה", "סוללה", "מטען", "חבל"]},
+   {"daysAgo": 5, "things": ["חלב", "לחם", "ביצים", "סולם"]},
+   {"daysAgo": 5, "things": ["חלב", "לחם", "ביצים", "גבינה"]},
+   {"daysAgo": 1, "deletedAt": 1, "things": ["פטישון", "מברגה", "מטען", "דיסק"]}
+  ],
+  "gives": [{"name": "סוללות", "lists": 3}, {"name": "סולם", "lists": 2}, {"name": "מטען", "lists": 2}]
+ }
+}

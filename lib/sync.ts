@@ -16,7 +16,7 @@ export class BadRequest extends Error {}
 const toNote = (r: RowDataPacket): Note => ({
   id: r.id, rev: Number(r.rev), title: r.title, doc: JSON.parse(r.doc), folderId: r.folder_id,
   favorite: !!r.favorite, color: r.color, tags: JSON.parse(r.tags), createdAt: Number(r.created_at),
-  modifiedAt: Number(r.modified_at), deletedAt: r.deleted_at === null ? null : Number(r.deleted_at), purged: !!r.purged,
+  modifiedAt: Number(r.modified_at), deletedAt: r.deleted_at === null ? null : Number(r.deleted_at), purged: !!r.purged, pack: !!r.pack,
 });
 const toFolder = (r: RowDataPacket): Folder => ({
   id: r.id, rev: Number(r.rev), name: r.name, color: r.color, deleted: !!r.deleted,
@@ -42,10 +42,10 @@ async function write(c: PoolConnection, n: Note, rev: number) {
   // A purged note keeps only its id, so every device learns to drop it.
   const gone = !!n.purged;
   await c.query(
-    `REPLACE INTO notes (id, rev, title, doc, folder_id, favorite, color, tags, created_at, modified_at, deleted_at, purged)
-     VALUES (?,?,?,?,?,?,?,?,?,?,?,?)`,
+    `REPLACE INTO notes (id, rev, title, doc, folder_id, favorite, color, tags, created_at, modified_at, deleted_at, purged, pack)
+     VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)`,
     [n.id, rev, gone ? "" : n.title, gone ? "[]" : JSON.stringify(n.doc), n.folderId ?? null, n.favorite ? 1 : 0,
-      n.color ?? "", JSON.stringify(gone ? [] : n.tags), n.createdAt, n.modifiedAt, n.deletedAt ?? null, gone ? 1 : 0],
+      n.color ?? "", JSON.stringify(gone ? [] : n.tags), n.createdAt, n.modifiedAt, n.deletedAt ?? null, gone ? 1 : 0, n.pack && !gone ? 1 : 0],
   );
 }
 
@@ -82,9 +82,11 @@ export async function sync(req: SyncRequest): Promise<SyncReply> {
       await c.query("REPLACE INTO folders (id, rev, name, color, deleted) VALUES (?,?,?,?,?)",
         [f.id, ++rev, f.name.trim().slice(0, 200), f.color ?? "", f.deleted ? 1 : 0]);
 
-    for (const n of pushed) {
-      const [rows] = await c.query<RowDataPacket[]>("SELECT * FROM notes WHERE id = ?", [n.id]);
+    for (const sent of pushed) {
+      const [rows] = await c.query<RowDataPacket[]>("SELECT * FROM notes WHERE id = ?", [sent.id]);
       const mine = rows[0] ? toNote(rows[0]) : null;
+      // A client from before packing lists doesn't send the flag, and must not clear it.
+      const n = { ...sent, pack: sent.pack ?? mine?.pack ?? false };
       if (!mine || mine.rev === n.rev || (content(mine) === content(n) && !mine.purged)) {
         await write(c, n, ++rev);
         continue;

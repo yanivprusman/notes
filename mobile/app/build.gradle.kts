@@ -64,6 +64,8 @@ dependencies {
     // Sends an edit made offline once there is a network, even with the app closed.
     implementation(libs.work.runtime)
 
+    testImplementation(libs.junit)
+
     // Compose BOM
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.ui)

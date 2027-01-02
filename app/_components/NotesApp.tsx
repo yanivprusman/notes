@@ -7,7 +7,7 @@ import Editor from "./Editor";
 import Icon from "./icons";
 import { Ask, Dialog, IconButton, Menu } from "./ui";
 
-/** all · fav · summary (תמצית in the title) · trash · none (no folder) · or a folder id */
+/** all · fav · packing · summary (תמצית in the title) · trash · none (no folder) · or a folder id */
 type Place = string;
 const PREFS = "notes.prefs.v1";
 const RECENT = "notes.recent.v1";
@@ -19,7 +19,7 @@ function load<T>(key: string, or: T): T {
   return raw ? (JSON.parse(raw) as T) : or;
 }
 
-const SIGNS: Record<string, string> = { todo: "☐ ", done: "☑ ", ul: "• " };
+const SIGNS: Record<string, string> = { todo: "☐ ", done: "☑ ", buy: "🛒 ", ul: "• " };
 
 /** The words found, marked, with a little of what comes before them. */
 function Found({ text, q }: { text: string; q: string }) {
@@ -86,12 +86,13 @@ export default function NotesApp() {
 
   const all = useMemo(() => [...notes.values()], [notes]);
   const count = useMemo(() => {
-    const c: Record<string, number> = { all: 0, fav: 0, summary: 0, trash: 0, none: 0 };
+    const c: Record<string, number> = { all: 0, fav: 0, packing: 0, summary: 0, trash: 0, none: 0 };
     for (const n of all) {
       if (n.purged) continue;
       if (n.deletedAt) { c.trash++; continue; }
       c.all++;
       if (n.favorite) c.fav++;
+      if (n.pack) c.packing++;
       if (n.title.includes(SUMMARY)) c.summary++;
       const f = n.folderId && folders.has(n.folderId) ? n.folderId : "none";
       c[f] = (c[f] ?? 0) + 1;
@@ -107,6 +108,7 @@ export default function NotesApp() {
       if (searching && low) return [titleOf(n), noteText(n), ...n.tags.map((t) => `#${t}`)].some((t) => t.toLowerCase().includes(low));
       if (place === "all" || place === "trash") return true;
       if (place === "fav") return n.favorite;
+      if (place === "packing") return n.pack;
       if (place === "summary") return n.title.includes(SUMMARY);
       if (place === "none") return !n.folderId || !folders.has(n.folderId);
       return n.folderId === place;
@@ -127,7 +129,7 @@ export default function NotesApp() {
 
   const go = (p: Place) => { setPlace(p); setOpen(null); setSearching(false); setQ(""); stopPicking(); reset(); };
   const stopPicking = () => { setSelecting(false); setPicked(new Set()); };
-  const create = () => setOpen(newNote(folders.has(place) ? place : null));
+  const create = () => setOpen({ ...newNote(folders.has(place) ? place : null), pack: place === "packing" });
   const remember = () => {
     if (!words) return;
     const next = [words, ...recent.filter((r) => r !== words)].slice(0, 10);
@@ -172,7 +174,7 @@ export default function NotesApp() {
   });
 
   const live = [...folders.values()].filter((f) => !f.deleted).sort((a, b) => a.name.localeCompare(b.name));
-  const names: Record<string, string> = { all: "All notes", fav: "Favorites", summary: SUMMARY, trash: "Trash", none: "Uncategorized" };
+  const names: Record<string, string> = { all: "All notes", fav: "Favorites", packing: "Packing lists", summary: SUMMARY, trash: "Trash", none: "Uncategorized" };
   const heading = names[place] ?? folders.get(place)?.name ?? "All notes";
   const row = (id: Place, icon: string, label: string, sub = false) => (
     <button key={id} type="button" data-id={sub ? "open-folder" : `open-${id}`} className={`place${sub ? " sub" : ""}`} aria-current={place === id && !searching}
@@ -191,7 +193,7 @@ export default function NotesApp() {
     <div className="app">
       <nav className="side" data-id="drawer">
         <button type="button" data-id="create-note" className="create" onClick={create} title="New note (Alt+N)"><Icon name="plus" size={20} />New note</button>
-        {row("all", "notes", "All notes")}{row("fav", "star", "Favorites")}{row("summary", "filter", SUMMARY)}{row("trash", "trash", "Trash")}
+        {row("all", "notes", "All notes")}{row("fav", "star", "Favorites")}{row("packing", "bag", "Packing lists")}{row("summary", "filter", SUMMARY)}{row("trash", "trash", "Trash")}
         <hr />
         {row("none", "folder", "Uncategorized")}
         {live.map((f) => (

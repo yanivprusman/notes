@@ -1,7 +1,7 @@
 /**
  * The note format, shared by the server, the desktop page and (as the same JSON)
  * the phone: a list of lines. A line has a kind and marks over [start, end).
- *   k: "" body · h1 h2 h3 · todo / done · ul · ol · img (src = image id)
+ *   k: "" body · h1 h2 h3 · todo / done · buy · ul · ol · img (src = image id)
  *   m: [start, end, type, value?] with type b i u s c(text colour) h(highlight) z(size)
  */
 export type Mark = [number, number, string, string?];
@@ -21,6 +21,8 @@ export type Note = {
   modifiedAt: number;
   deletedAt: number | null;
   purged: boolean;
+  /** Opens as a packing list (lib/packing.ts). */
+  pack: boolean;
 };
 export type Folder = { id: string; rev: number; name: string; color: string; deleted: boolean };
 

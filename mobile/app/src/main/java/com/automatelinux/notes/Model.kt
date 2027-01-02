@@ -32,6 +32,8 @@ data class Note(
     val modifiedAt: Long = createdAt,
     val deletedAt: Long? = null,
     val purged: Boolean = false,
+    /** Opens as a packing list (Packing.kt). */
+    val pack: Boolean = false,
 ) {
     val text: String by lazy(LazyThreadSafetyMode.PUBLICATION) { doc.joinToString("\n") { it.t } }
     val image: String? get() = doc.firstOrNull { it.k == "img" }?.src
@@ -54,7 +56,7 @@ data class SyncReply(
 )
 
 /** A line in a card, with the sign of what it is. */
-val Line.preview: String get() = when (k) { "todo" -> "☐ "; "done" -> "☑ "; "ul" -> "• "; else -> "" } + t
+val Line.preview: String get() = when (k) { "todo" -> "☐ "; "done" -> "☑ "; "buy" -> "🛒 "; "ul" -> "• "; else -> "" } + t
 
 /** Defaults are written out, null included: the server reads every field. */
 val json = Json { encodeDefaults = true; ignoreUnknownKeys = true; explicitNulls = true }

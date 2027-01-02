@@ -19,6 +19,8 @@ const SCHEMA = [
      color VARCHAR(16) NOT NULL DEFAULT '', deleted TINYINT NOT NULL DEFAULT 0, KEY k_rev (rev)
    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
 ];
+/** Columns added since the tables were first made. */
+const ADDED = [["notes", "pack", "TINYINT NOT NULL DEFAULT 0"]];
 
 function required(name: string): string {
   const v = process.env[name];
@@ -41,6 +43,11 @@ async function pool(): Promise<mysql.Pool> {
   const p = g._notesPool;
   g._notesSchema ??= (async () => {
     for (const s of SCHEMA) await p.query(s);
+    for (const [table, column, type] of ADDED) {
+      const [had] = await p.query<mysql.RowDataPacket[]>(
+        "SELECT 1 FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = ? AND column_name = ?", [table, column]);
+      if (!had.length) await p.query(`ALTER TABLE ${table} ADD COLUMN ${column} ${type}`);
+    }
   })().catch((e) => {
     g._notesSchema = undefined;
     throw e;
